@@ -18,7 +18,13 @@ a{color:inherit;text-decoration:none}
 .side a.on{background:var(--sf2);color:var(--tx)}
 .side h4{margin:20px 14px 8px;font-size:12px;color:var(--mu);letter-spacing:1px}
 main{flex:1;min-width:0;padding:24px 32px 56px}
-.top{display:flex;justify-content:flex-end;margin-bottom:20px}
+.top{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-bottom:20px}
+.ubtn{min-height:44px;padding:0 18px;border:0;border-radius:22px;background:var(--ac);color:#fff;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap}
+.ubtn.alt{background:var(--sf2)}
+.avatar{width:96px;height:96px;border-radius:50%;background:var(--sf2);object-fit:cover}
+.profile{max-width:520px;background:var(--sf);border-radius:16px;padding:32px;text-align:center}
+.profile h1{margin:16px 0 4px;font-size:28px}
+.profile p{color:var(--mu);margin:0 0 24px}
 .top input{width:100%;max-width:360px;height:44px;border-radius:22px;border:1px solid #2C3641;background:var(--sf);color:var(--tx);padding:0 18px;font-size:14px}
 .hero{display:flex;flex-wrap:wrap;background:var(--sf);border-radius:16px;overflow:hidden}
 .hero .img{flex:2 1 360px;min-height:300px;background-size:cover;background-position:center}
@@ -56,7 +62,7 @@ h2{font-size:22px;margin:32px 0 16px}
 <div class="app">
  <nav class="side" id="side"></nav>
  <main>
-  <div class="top"><input id="q" type="search" aria-label="Ara" placeholder="Oyun veya uygulama ara"></div>
+  <div class="top"><input id="q" type="search" aria-label="Ara" placeholder="Oyun veya uygulama ara"><button id="authBtn" class="ubtn" type="button">Giriş Yap</button></div>
   <div id="view"></div>
  </main>
 </div>
@@ -104,6 +110,7 @@ function renderSide(route){
   $("#side").innerHTML = `<div class="logo">ALI <span>STUDIO</span> HUB</div>` +
     link("#/","Keşfet") + link("#/oyunlar","Oyunlar") + link("#/uygulamalar","Uygulamalar") +
     link("#/yeni","Yeni Eklenenler") + link("#/populer","Popüler") +
+    (window.currentUser ? link("#/profil","Profilim") : "") +
     `<h4>KATEGORİLER</h4>` + cats().map(c => link("#/kategori/"+encodeURIComponent(c), esc(c))).join("");
 }
 
@@ -129,6 +136,15 @@ function render(){
       <a class="btn" href="${esc(it.link)}" target="_blank" rel="noopener">${it.tip==="oyun"?"Oyunu Aç":"Uygulamayı Aç"}</a></div>`;
     return;
   }
+  if(parts[1]==="profil"){
+    const u = window.currentUser;
+    if(!u){ v.innerHTML = `<div class="empty">Profilini görmek için giriş yapmalısın.</div>`; return; }
+    v.innerHTML = `<div class="profile">
+      ${u.photoURL ? `<img class="avatar" referrerpolicy="no-referrer" src="${esc(u.photoURL)}" alt="">` : `<div class="avatar"></div>`}
+      <h1>${esc(u.displayName || "Kullanıcı")}</h1><p>${esc(u.email || "")}</p>
+      <button class="ubtn alt" type="button" onclick="window.doLogout()">Çıkış Yap</button></div>`;
+    return;
+  }
   if(parts[1]==="oyunlar"){ v.innerHTML = `<h2>Oyunlar</h2>` + grid(ITEMS.filter(i=>i.tip==="oyun")); return; }
   if(parts[1]==="uygulamalar"){ v.innerHTML = `<h2>Uygulamalar</h2>` + grid(ITEMS.filter(i=>i.tip==="uygulama")); return; }
   if(parts[1]==="yeni"){ v.innerHTML = `<h2>Yeni Eklenenler</h2>` + grid(newest(ITEMS)); return; }
@@ -149,6 +165,40 @@ $("#q").addEventListener("input", render);
 window.addEventListener("hashchange", () => { $("#q").value=""; render(); window.scrollTo(0,0); });
 render();
 </script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCDzvUelWFeJOtcFNuUC8ZG_UGj71gozR8",
+  authDomain: "ali-studio-hub.firebaseapp.com",
+  projectId: "ali-studio-hub",
+  storageBucket: "ali-studio-hub.firebasestorage.app",
+  messagingSenderId: "886413142210",
+  appId: "1:886413142210:web:ad16b1d765e50ffe23335b"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const btn = document.getElementById("authBtn");
+
+btn.addEventListener("click", async () => {
+  if (window.currentUser) { location.hash = "#/profil"; return; }
+  try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+  catch (e) { if (e.code !== "auth/popup-closed-by-user") alert("Giriş yapılamadı: " + e.code); }
+});
+
+window.doLogout = async () => { await signOut(auth); location.hash = "#/"; };
+
+onAuthStateChanged(auth, (user) => {
+  window.currentUser = user;
+  btn.textContent = user ? (user.displayName || "Profilim").split(" ")[0] : "Giriş Yap";
+  render();
+});
+</script>
 </body>
 </html>
+
+
 
