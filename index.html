@@ -13,14 +13,17 @@ a{color:inherit;text-decoration:none}
 .nav .in{max-width:1240px;margin:0 auto;padding:14px 32px;display:flex;align-items:center;gap:28px;flex-wrap:wrap}
 .logo{font-size:20px;font-weight:800;white-space:nowrap}
 .logo span{color:var(--ac)}
-.links{display:flex;gap:22px;flex:1;flex-wrap:wrap}
-.links a{color:var(--mu);font-size:15px;font-weight:500;padding:6px 0;border-bottom:2px solid transparent}
-.links a:hover{color:var(--tx)}
-.links a.on{color:var(--tx);font-weight:600;border-bottom-color:var(--ac)}
+.nav .sp{flex:1}
+.layout{max-width:1240px;margin:0 auto;display:flex;gap:28px;padding:28px 32px 64px;align-items:flex-start}
+.side{flex:0 0 220px;display:flex;flex-direction:column;gap:8px;position:sticky;top:90px;max-height:calc(100vh - 110px);overflow:auto}
+.side h4{margin:16px 4px 4px;font-size:12px;letter-spacing:2px;color:var(--mu)}
+.side a{padding:14px 16px;border:1px solid var(--bd);border-radius:12px;background:var(--sf);color:var(--mu);font-weight:600;font-size:15px;transition:border-color .15s,box-shadow .15s,color .15s}
+.side a:hover{color:var(--tx);border-color:var(--ac)}
+.side a.on{color:var(--tx);border-color:var(--ac);box-shadow:0 0 18px #22D3EE30}
 .nav input{width:100%;max-width:280px;height:44px;border-radius:22px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);padding:0 18px;font-size:14px}
 .ubtn{min-height:44px;padding:0 20px;border:0;border-radius:22px;background:var(--ac);color:#03171C;font-weight:800;font-size:14px;cursor:pointer;white-space:nowrap}
 .ubtn.alt{background:var(--bd);color:var(--tx)}
-main{max-width:1240px;margin:0 auto;padding:28px 32px 64px}
+main{flex:1;min-width:0}
 .hero{position:relative;border-radius:24px;overflow:hidden;min-height:440px;border:1px solid #22D3EE66;box-shadow:0 0 48px #22D3EE30;background-size:cover;background-position:center}
 .hero .txt{max-width:540px;padding:56px}
 .tag{color:var(--ac);font-size:12px;font-weight:700;letter-spacing:3px}
@@ -49,11 +52,13 @@ h2{font-size:24px;margin:36px 0 18px}
 .profile p{color:var(--mu);margin:0 0 24px}
 @media(max-width:800px){
  .nav .in{padding:12px 16px;gap:12px}
- .links{order:3;flex:0 0 100%;flex-wrap:nowrap;overflow-x:auto;gap:18px}
- .links a{white-space:nowrap}
+ .layout{flex-direction:column;gap:16px;padding:16px 16px 48px}
+ .side{flex-direction:row;flex:none;width:100%;position:static;max-height:none;overflow-x:auto;overflow-y:hidden;align-items:center}
+ .side a{white-space:nowrap;flex:0 0 auto;padding:12px 16px}
+ .side h4{display:none}
+ .nav .sp{display:none}
  .nav input{order:2;flex:1;max-width:none}
  .ubtn{order:2}
- main{padding:18px 16px 48px}
  .hero{min-height:360px}
  .hero .txt{padding:28px 20px}
  .hero h1{font-size:34px}
@@ -63,11 +68,11 @@ h2{font-size:24px;margin:36px 0 18px}
 <body>
 <header class="nav"><div class="in">
  <a class="logo" href="#/">ALI <span>STUDIO</span> HUB</a>
- <nav class="links" id="links"></nav>
+ <div class="sp"></div>
  <input id="q" type="search" aria-label="Ara" placeholder="Oyun veya uygulama ara">
  <button id="authBtn" class="ubtn" type="button">Giriş Yap</button>
 </div></header>
-<main id="view"></main>
+<div class="layout"><aside class="side" id="links"></aside><main id="view"></main></div>
 
 <script>
 /* ============================================================
@@ -109,7 +114,8 @@ const cats = () => [...new Set(ITEMS.map(i => i.kategori))];
 function renderNav(hash){
   const l = (h,t) => `<a href="${h}" class="${hash===h?'on':''}">${t}</a>`;
   $("#links").innerHTML = l("#/","Keşfet") + l("#/oyunlar","Oyunlar") + l("#/uygulamalar","Uygulamalar") +
-    l("#/yeni","Yeni") + l("#/populer","Popüler") + (window.currentUser ? l("#/profil","Profilim") : "");
+    l("#/yeni","Yeni Eklenenler") + l("#/populer","Popüler") + (window.currentUser ? l("#/profil","Profilim") : "") +
+    `<h4>KATEGORİLER</h4>` + cats().map(c => { const h2 = "#/kategori/"+encodeURIComponent(c); return l(h2, esc(c)); }).join("");
 }
 
 function render(){
@@ -155,7 +161,6 @@ function render(){
   const f = ITEMS.find(i => i.id===FEATURED) || ITEMS[0];
   let h = "";
   if(f) h += `<div class="hero" style="${bg(f)}"><div class="txt"><div class="tag">ÖNE ÇIKAN OYUN</div><h1>${esc(f.ad)}</h1><p>${esc(f.aciklama)}</p><a class="btn" href="#/oyun/${esc(f.id)}">Hemen İncele</a></div></div>`;
-  h += `<div class="tiles">${cats().map(c => `<a href="#/kategori/${encodeURIComponent(c)}">${esc(c)}</a>`).join("")}</div>`;
   h += `<h2>Popüler</h2>` + grid(ITEMS.filter(i=>i.populer).slice(0,8));
   h += `<h2>Yeni Eklenenler</h2>` + grid(newest(ITEMS).slice(0,8));
   v.innerHTML = h;
@@ -198,7 +203,3 @@ onAuthStateChanged(auth, (user) => {
 </script>
 </body>
 </html>
-
-
-
-
